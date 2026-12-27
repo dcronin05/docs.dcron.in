@@ -45,17 +45,12 @@ jobs:
       - name: Announce Deployment on Bluesky & Discord
         env:
           WEBHOOK_SECRET: ${{ secrets.RELEASE_WEBHOOK_SECRET }}
+          REPOSITORY: ${{ github.event.repository.name }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          URL: ${{ github.event.head_commit.url }}
         run: |
-          curl -k -X POST https://webhook.dcron.in/webhook \
-            -H "Content-Type: application/json" \
-            -H "x-webhook-secret: ${WEBHOOK_SECRET}" \
-            -d '{
-              "repository": { "name": "${{ github.event.repository.name }}" },
-              "action": "published",
-              "commits": [
-                {
-                  "message": "${{ github.event.head_commit.message }}",
-                  "url": "${{ github.event.head_commit.url }}"
-                }
-              ]
-            }'
+          jq -n '{repository: {name: env.REPOSITORY}, action: "published", commits: [{message: env.MESSAGE, url: env.URL}]}' |
+            curl -k -X POST https://webhook.dcron.in/webhook \
+              -H "Content-Type: application/json" \
+              -H "x-webhook-secret: ${WEBHOOK_SECRET}" \
+              --fail-with-body --data-binary @-
